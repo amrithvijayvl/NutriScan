@@ -15,7 +15,7 @@
  *  - Critical safety and regulatory alerts remain visible in default view
  *  - Full analysis accessible through expandable sections
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +28,8 @@ import { ProductComparisonCard } from '../src/components/comparison/ProductCompa
 import { NutrientComparisonTable } from '../src/components/comparison/NutrientComparisonTable';
 import { ScoreComparison, VisualNutrientComparison } from '../src/components/comparison/VisualComparison';
 import { useComparison } from '../src/features/comparison/context/ComparisonContext';
+import { goHome } from '../src/utils/navigation';
+import { saveRecentComparison } from '../src/features/recentSearches/recentComparisons';
 import { compareEvaluatedProducts } from '../src/features/comparison/services/comparisonEngine';
 import { colors, semantic } from '../src/theme/colors';
 import { typography as typo } from '../src/theme/typography';
@@ -51,6 +53,21 @@ export default function CompareResultsScreen(): React.JSX.Element {
     }
   }, [slots, readyCount, activeProfile]);
 
+  // Record this comparison in the device history (upserted, so re-renders and
+  // profile changes never create duplicates).
+  useEffect(() => {
+    if (!analysis) return;
+    void saveRecentComparison(
+      analysis.products.map((p) => ({
+        product: p.product,
+        score: p.generalScore,
+        bandLabel: p.scoreBand?.label ?? null,
+        bandColorHex: p.scoreBand?.colorHex ?? null,
+      })),
+      analysis.activeProfile,
+    );
+  }, [analysis]);
+
   // Check for regulatory alerts across any compared product
   const productsWithAlerts = useMemo(() => {
     if (!analysis) return [];
@@ -61,13 +78,14 @@ export default function CompareResultsScreen(): React.JSX.Element {
     router.back();
   };
 
+  // Home hosts the live scanner, so a new scan starts from there.
   const handleNewScan = () => {
     clearSession();
-    router.replace('/scanner');
+    goHome();
   };
 
   const handleGoHome = () => {
-    router.replace('/');
+    goHome();
   };
 
   if (!analysis) {

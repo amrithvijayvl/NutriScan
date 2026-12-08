@@ -25,6 +25,7 @@ interface ComparisonContextValue {
   readonly canCompare: boolean;
   readonly initSessionWithProduct: (product: Product, evaluation: EvaluationResult) => void;
   readonly clearSession: () => void;
+  readonly restoreSession: (products: readonly Product[], profile: HealthProfile) => void;
   readonly addBarcodeToSlot: (slotIndex: number, barcode: string) => Promise<void>;
   readonly retrySlot: (slotIndex: number) => Promise<void>;
   readonly removeSlot: (slotIndex: number) => void;
@@ -81,6 +82,29 @@ export function ComparisonProvider({
         createEmptySlot(1),
         createEmptySlot(2),
       ]);
+    },
+    [],
+  );
+
+  // Re-open a comparison from history. Products are re-evaluated with the
+  // installed rule engine so scores never come from an older rule version.
+  const restoreSession = useCallback(
+    (products: readonly Product[], profile: HealthProfile) => {
+      const next = [0, 1, 2].map((index): ComparisonSlot => {
+        const product = products[index];
+        if (!product) return createEmptySlot(index);
+        return {
+          id: `slot-${index}`,
+          slotIndex: index,
+          status: 'ready',
+          barcode: product.barcode,
+          product,
+          evaluation: evaluateProduct(createEngineInput(product), profile),
+          error: null,
+        };
+      }) as unknown as [ComparisonSlot, ComparisonSlot, ComparisonSlot];
+      setActiveProfile(profile);
+      setSlots(next);
     },
     [],
   );
@@ -272,6 +296,7 @@ export function ComparisonProvider({
       canCompare,
       initSessionWithProduct,
       clearSession,
+      restoreSession,
       addBarcodeToSlot,
       retrySlot,
       removeSlot,
@@ -284,6 +309,7 @@ export function ComparisonProvider({
     canCompare,
     initSessionWithProduct,
     clearSession,
+    restoreSession,
     addBarcodeToSlot,
     retrySlot,
     removeSlot,

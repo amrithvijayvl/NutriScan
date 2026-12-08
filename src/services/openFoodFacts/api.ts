@@ -109,7 +109,24 @@ export async function lookupProduct(barcode: string): Promise<ProductLookupResul
     clearTimeout(timeoutId);
   }
 
-  // ── Step 4: Handle HTTP errors ────────────────────────────────
+  // ── Step 4: Parse JSON (regardless of HTTP status) ────────────
+  // Open Food Facts reports an unknown barcode in two different ways
+  // depending on the endpoint/API version: HTTP 200 with `status: 0`, or
+  // HTTP 404 with a JSON body. Both mean "not in the database" and must NOT
+  // be shown to the user as a failed scan.
+  let data: RawAPIResponse | null = null;
+  try {
+    data = (await response.json()) as RawAPIResponse;
+  } catch {
+    data = null;
+  }
+
+  // ── Step 5: Classify the response ─────────────────────────────
+  if (response.status === 404) {
+    logger.debug('Product not found (HTTP 404)', { barcode });
+    return { status: 'not_found', barcode };
+  }
+
   if (!response.ok) {
     logger.warn('Product lookup server error', { barcode, status: response.status });
     return {
@@ -119,12 +136,7 @@ export async function lookupProduct(barcode: string): Promise<ProductLookupResul
     };
   }
 
-  // ── Step 5: Parse JSON ────────────────────────────────────────
-  let data: RawAPIResponse;
-
-  try {
-    data = (await response.json()) as RawAPIResponse;
-  } catch {
+  if (data === null || typeof data !== 'object') {
     logger.warn('Product lookup invalid JSON', { barcode });
     return {
       status: 'error',

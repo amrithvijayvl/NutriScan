@@ -41,11 +41,11 @@ export function PackagingScanFallback({
         <Ionicons name="scan-circle-outline" size={56} color={colors.primary[600]} />
       </View>
 
-      <Text style={styles.title}>Product Information Not Found</Text>
+      <Text style={styles.title}>Item Not Found</Text>
 
       <Text style={styles.description}>
         {reasonMessage ??
-          "We couldn't find complete information for this product. Scan its packaging to analyse the ingredients and nutritional information."}
+          "This barcode isn't in the Open Food Facts database yet. You can scan the packaging or enter the details yourself to get an evaluation."}
       </Text>
 
       <View style={styles.barcodeChip}>

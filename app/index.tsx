@@ -1,5 +1,5 @@
 /** Scanner-first NutriScan home screen. */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -16,8 +16,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { LiveBarcodeScanner } from '../src/components/scanner/LiveBarcodeScanner';
 import {
   loadRecentSearches,
+  RECENT_SEARCH_LIMIT,
   type RecentSearch,
 } from '../src/features/recentSearches/recentSearches';
+import {
+  loadRecentComparisons,
+  type RecentComparison,
+} from '../src/features/recentSearches/recentComparisons';
 import { useComparison } from '../src/features/comparison/context/ComparisonContext';
 import { colors, semantic } from '../src/theme/colors';
 import { borderRadius, spacing } from '../src/theme/spacing';
@@ -72,18 +77,88 @@ function RecentSearchRow({ entry }: { entry: RecentSearch }): React.JSX.Element 
   );
 }
 
+function RecentComparisonRow({ entry }: { entry: RecentComparison }): React.JSX.Element {
+  const { restoreSession } = useComparison();
+  const names = entry.items.map((item) => item.product.name ?? 'Unnamed product');
+
+  return (
+    <Pressable
+      onPress={() => {
+        restoreSession(
+          entry.items.map((item) => item.product),
+          entry.profile,
+        );
+        router.push('/compare-results');
+      }}
+      style={({ pressed }) => [styles.recentRow, pressed && styles.rowPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`Open comparison of ${names.join(', ')}`}
+      testID="recent-comparison-row"
+    >
+      <View style={styles.thumbnail}>
+        <Ionicons name="git-compare-outline" size={24} color={colors.primary[600]} />
+      </View>
+      <View style={styles.productDetails}>
+        <Text style={styles.productName} numberOfLines={1}>
+          {names.join(' vs ')}
+        </Text>
+        <Text style={styles.brand} numberOfLines={1}>
+          {entry.items.length} products compared
+        </Text>
+        <Text style={styles.scannedAt}>
+          {formatLastScanned(entry.lastComparedAt).replace('Scanned', 'Compared')}
+        </Text>
+      </View>
+      <View style={styles.scoreColumn}>
+        {entry.items.map((item) => (
+          <Text
+            key={item.product.barcode}
+            style={[styles.comparisonScore, { color: item.bandColorHex ?? colors.neutral[500] }]}
+          >
+            {item.score === null ? '—' : Math.round(item.score)}
+          </Text>
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
 export default function HomeScreen(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const { clearSession } = useComparison();
   const [recentSearches, setRecentSearches] = useState<readonly RecentSearch[]>([]);
+  const [recentComparisons, setRecentComparisons] = useState<readonly RecentComparison[]>([]);
   const [loadingRecents, setLoadingRecents] = useState(true);
 
   const refreshRecentSearches = useCallback(async () => {
     setLoadingRecents(true);
-    const entries = await loadRecentSearches();
+    const [entries, comparisons] = await Promise.all([
+      loadRecentSearches(),
+      loadRecentComparisons(),
+    ]);
     setRecentSearches(entries);
+    setRecentComparisons(comparisons);
     setLoadingRecents(false);
   }, []);
+
+  // Single scans and comparisons share one history list, newest first.
+  const history = useMemo(() => {
+    const items = [
+      ...recentSearches.map((entry) => ({
+        kind: 'single' as const,
+        key: `single-${entry.barcode}`,
+        at: Date.parse(entry.lastScannedAt) || 0,
+        entry,
+      })),
+      ...recentComparisons.map((entry) => ({
+        kind: 'comparison' as const,
+        key: `comparison-${entry.id}`,
+        at: Date.parse(entry.lastComparedAt) || 0,
+        entry,
+      })),
+    ];
+    return items.sort((a, b) => b.at - a.at).slice(0, RECENT_SEARCH_LIMIT);
+  }, [recentSearches, recentComparisons]);
 
   useFocusEffect(
     useCallback(() => {
@@ -145,7 +220,7 @@ export default function HomeScreen(): React.JSX.Element {
           <View style={styles.emptyState}>
             <ActivityIndicator size="small" color={colors.primary[500]} />
           </View>
-        ) : recentSearches.length === 0 ? (
+        ) : history.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
               <Ionicons name="time-outline" size={25} color={colors.neutral[400]} />
@@ -155,9 +230,13 @@ export default function HomeScreen(): React.JSX.Element {
           </View>
         ) : (
           <View style={styles.recentList}>
-            {recentSearches.map((entry) => (
-              <RecentSearchRow key={entry.barcode} entry={entry} />
-            ))}
+            {history.map((item) =>
+              item.kind === 'single' ? (
+                <RecentSearchRow key={item.key} entry={item.entry} />
+              ) : (
+                <RecentComparisonRow key={item.key} entry={item.entry} />
+              ),
+            )}
           </View>
         )}
       </View>
@@ -191,6 +270,7 @@ const styles = StyleSheet.create({
   scannedAt: { ...typo.bodySm, color: semantic.textTertiary, marginTop: spacing.xs },
   scoreColumn: { width: 88, alignItems: 'flex-end' },
   score: { ...typo.headingMd },
+  comparisonScore: { ...typo.labelMd, fontFamily: 'Inter_700Bold' },
   scoreCaption: { ...typo.bodySm, color: semantic.textTertiary, marginTop: -3 },
   band: { ...typo.bodySm, fontFamily: 'Inter_600SemiBold', textAlign: 'right', marginTop: 2 },
   emptyState: { alignItems: 'center', justifyContent: 'center', minHeight: 156, paddingHorizontal: spacing['2xl'], marginTop: spacing.md, backgroundColor: colors.neutral[50], borderRadius: borderRadius.lg, borderWidth: 1, borderColor: colors.neutral[150] },

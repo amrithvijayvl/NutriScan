@@ -56,8 +56,8 @@ describe('Packaging Scan Fallback & Review UI Flow', () => {
       const root = renderer!.root;
       const text = getAllText(renderer!.toJSON());
 
-      expect(text.toLowerCase()).toContain('product information not found');
-      expect(text).toContain("We couldn't find complete information for this product.");
+      expect(text.toLowerCase()).toContain('item not found');
+      expect(text).toContain("This barcode isn't in the Open Food Facts database yet.");
       expect(text).toContain('7613035987123');
 
       // Check actions

@@ -25,6 +25,7 @@ import { PackagingScanFallback } from '../src/components/packaging/PackagingScan
 import { ExpandableAnalysisSection } from '../src/components/ui/ExpandableAnalysisSection';
 import { useProductLookup } from '../src/features/product/hooks/useProductLookup';
 import { getRecentSearch, saveRecentSearch, type RecentSearch } from '../src/features/recentSearches/recentSearches';
+import { goHome } from '../src/utils/navigation';
 import { isValidBarcodeString } from '../src/utils/barcode';
 import { colors, semantic } from '../src/theme/colors';
 import { typography as typo } from '../src/theme/typography';
@@ -55,7 +56,7 @@ export default function ProductScreen(): React.JSX.Element {
         <View style={styles.topBar}>
           <IconButton
             icon="arrow-back"
-            onPress={() => router.replace('/')}
+            onPress={goHome}
             accessibilityLabel="Go back"
             backgroundColor={colors.neutral[100]}
             color={colors.neutral[700]}
@@ -73,14 +74,14 @@ export default function ProductScreen(): React.JSX.Element {
           <View style={styles.stateActions}>
             <Button
               title="Scan a Barcode"
-              onPress={() => router.replace('/')}
+              onPress={goHome}
               variant="primary"
               icon="scan-outline"
               fullWidth
             />
             <Button
               title="Go Home"
-              onPress={() => router.replace('/')}
+              onPress={goHome}
               variant="ghost"
               fullWidth
             />
@@ -148,7 +149,7 @@ function ProductContent({ barcode, insets, fromRecent }: ProductContentProps): R
   }, [evaluation, fromRecent, product, recentSearch, state]);
 
   const handleScanAnother = () => {
-    router.replace('/');
+    goHome();
   };
 
   const handleManualEntry = () => {
@@ -184,7 +185,7 @@ function ProductContent({ barcode, insets, fromRecent }: ProductContentProps): R
   };
 
   const handleGoHome = () => {
-    router.replace('/');
+    goHome();
   };
 
   const handleCompareThisProduct = () => {
@@ -346,17 +347,6 @@ function ProductContent({ barcode, insets, fromRecent }: ProductContentProps): R
         evaluation={evaluation}
       />
 
-      {/* Compare This Product Banner / Action */}
-      <View style={styles.compareTopContainer}>
-        <Button
-          title="Compare This Product"
-          onPress={handleCompareThisProduct}
-          variant="primary"
-          icon="git-compare-outline"
-          fullWidth
-          testID="product-compare-this-button"
-        />
-      </View>
 
       <Button
         title={showFullAnalysis ? 'Hide Full Analysis' : 'View Full Analysis'}
@@ -553,12 +543,6 @@ const styles = StyleSheet.create({
   fullAnalysisTitle: {
     ...typo.headingSm,
     color: semantic.textPrimary,
-  },
-
-  // ── Compare Top Action ────────────────────────────────────────
-  compareTopContainer: {
-    marginTop: spacing.md,
-    marginBottom: spacing.xs,
   },
 
   // ── Disclaimer & Meta ─────────────────────────────────────────

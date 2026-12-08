@@ -21,6 +21,7 @@ import { typography as typo } from '../src/theme/typography';
 import { spacing, borderRadius, elevation } from '../src/theme/spacing';
 import { BARCODE_FORMAT_LABELS } from '../src/features/barcode/types/barcode';
 import { isValidBarcodeFormat } from '../src/types/navigation';
+import { goHome } from '../src/utils/navigation';
 
 export default function BarcodeResultScreen(): React.JSX.Element {
   const insets = useSafeAreaInsets();
@@ -48,8 +49,7 @@ export default function BarcodeResultScreen(): React.JSX.Element {
   };
 
   const handleGoHome = () => {
-    // Navigate to home, clearing the stack
-    router.replace('/');
+    goHome();
   };
 
   // Error state for invalid/missing params

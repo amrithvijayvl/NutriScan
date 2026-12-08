@@ -74,6 +74,40 @@ describe('lookupProduct', () => {
     expect(result.status).toBe('not_found');
   });
 
+  it('returns not_found (not an error) when the API answers HTTP 404 with a JSON body', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      json: async () => ({ code: '0000000000000', status: 0, status_verbose: 'product not found' }),
+    });
+
+    const result = await lookupProduct('0000000000000');
+    expect(result.status).toBe('not_found');
+  });
+
+  it('returns not_found when HTTP 404 has an unreadable body', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      json: async () => {
+        throw new Error('not json');
+      },
+    });
+
+    const result = await lookupProduct('0000000000000');
+    expect(result.status).toBe('not_found');
+  });
+
+  it('still reports a genuine server failure (HTTP 503) as an error', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 503 });
+
+    const result = await lookupProduct('0000000000000');
+    expect(result.status).toBe('error');
+    if (result.status === 'error') {
+      expect(result.errorKind).toBe('server');
+    }
+  });
+
   it('returns error for invalid barcode format', async () => {
     const result = await lookupProduct('abc');
     expect(result.status).toBe('error');
