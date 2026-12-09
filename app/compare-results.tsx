@@ -29,6 +29,7 @@ import { NutrientComparisonTable } from '../src/components/comparison/NutrientCo
 import { ScoreComparison, VisualNutrientComparison } from '../src/components/comparison/VisualComparison';
 import { useComparison } from '../src/features/comparison/context/ComparisonContext';
 import { goHome } from '../src/utils/navigation';
+import { PortionComparison } from '../src/components/comparison/PortionComparison';
 import { saveRecentComparison } from '../src/features/recentSearches/recentComparisons';
 import { compareEvaluatedProducts } from '../src/features/comparison/services/comparisonEngine';
 import { colors, semantic } from '../src/theme/colors';
@@ -211,6 +212,9 @@ export default function CompareResultsScreen(): React.JSX.Element {
 
         {/* ── 3 & 4. Better Match Recommendation & Max 3 Differentiators ── */}
         <ComparisonRecommendationCard analysis={analysis} />
+
+        {/* ── Real-world portions (automatic; scores stay per 100 g) ── */}
+        <PortionComparison products={analysis.products.map((p) => p.product)} />
 
         {/* ── 5. Side-by-Side Horizontal Comparison Bars (Shared Scale) ── */}
         <VisualNutrientComparison

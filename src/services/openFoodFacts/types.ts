@@ -37,6 +37,10 @@ export interface RawProduct {
   readonly product_name?: string;
   readonly brands?: string;
   readonly quantity?: string;
+  readonly serving_size?: string;
+  readonly serving_quantity?: number | string;
+  readonly product_quantity?: number | string;
+  readonly product_quantity_unit?: string;
   readonly image_url?: string;
   readonly image_front_url?: string;
   readonly ingredients_text?: string;
@@ -119,6 +123,14 @@ export interface Product {
   readonly brand?: string;
   /** Package quantity (e.g. "400 g") */
   readonly quantity?: string;
+  /** Serving size as printed on the label (e.g. "1 finger (20.7 g)") */
+  readonly servingSizeText?: string;
+  /** Serving size in grams or millilitres (see `amountUnit`) */
+  readonly servingAmount?: number;
+  /** Whole-pack net amount in grams or millilitres (see `amountUnit`) */
+  readonly packAmount?: number;
+  /** Unit shared by `servingAmount` and `packAmount` */
+  readonly amountUnit?: 'g' | 'ml';
   /** URL to the product image */
   readonly imageUrl?: string;
   /** Raw ingredients text */

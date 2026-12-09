@@ -14,6 +14,7 @@ import type {
   NovaGroup,
   EcoScoreGrade,
 } from './types';
+import { parseAmount, toPositiveNumber, type AmountUnit } from '../../utils/amount';
 
 /** Strip simple HTML tags from a string (safety measure) */
 function stripHtmlTags(text: string): string {
@@ -130,6 +131,45 @@ function mapNutrientLevels(raw: unknown): NutrientLevels | undefined {
   return hasAnyValue ? levels : undefined;
 }
 
+interface ServingInfo {
+  readonly servingSizeText?: string;
+  readonly servingAmount?: number;
+  readonly packAmount?: number;
+  readonly amountUnit?: AmountUnit;
+}
+
+/**
+ * Serving and pack amounts. Numeric API fields win over parsed text. If the
+ * serving and the pack are in different units (g vs ml) the pack is dropped
+ * rather than guessed. Missing data stays undefined.
+ */
+function mapServing(raw: RawProduct): ServingInfo {
+  const servingSizeText = cleanString(raw.serving_size);
+  const apiUnit = cleanString(raw.product_quantity_unit)?.toLowerCase();
+
+  const servingParsed = parseAmount(servingSizeText);
+  const servingNumeric = toPositiveNumber(raw.serving_quantity);
+  const packNumeric = toPositiveNumber(raw.product_quantity);
+  const packParsed = parseAmount(cleanString(raw.quantity));
+
+  // The unit of the numeric fields is only trusted when we can tell it.
+  const unit: AmountUnit | undefined =
+    servingParsed?.unit ??
+    packParsed?.unit ??
+    (apiUnit === 'ml' ? 'ml' : apiUnit === 'g' ? 'g' : undefined);
+
+  const servingAmount = servingNumeric ?? servingParsed?.value;
+  let packAmount = packNumeric ?? packParsed?.value;
+  if (packParsed && packNumeric === undefined && servingParsed && packParsed.unit !== servingParsed.unit) {
+    packAmount = undefined;
+  }
+
+  if (!unit || (servingAmount === undefined && packAmount === undefined)) {
+    return { servingSizeText };
+  }
+  return { servingSizeText, servingAmount, packAmount, amountUnit: unit };
+}
+
 /**
  * Maps a raw Open Food Facts product object into our clean Product model.
  *
@@ -143,6 +183,7 @@ export function mapRawToProduct(raw: RawProduct, barcode: string): Product {
     name: cleanString(raw.product_name),
     brand: cleanString(raw.brands),
     quantity: cleanString(raw.quantity),
+    ...mapServing(raw),
     imageUrl: cleanString(raw.image_front_url) ?? cleanString(raw.image_url),
     ingredientsText: cleanString(raw.ingredients_text),
     allergens: parseAllergenTags(raw.allergens_tags),

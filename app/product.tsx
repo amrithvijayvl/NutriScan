@@ -26,6 +26,7 @@ import { ExpandableAnalysisSection } from '../src/components/ui/ExpandableAnalys
 import { useProductLookup } from '../src/features/product/hooks/useProductLookup';
 import { getRecentSearch, saveRecentSearch, type RecentSearch } from '../src/features/recentSearches/recentSearches';
 import { goHome } from '../src/utils/navigation';
+import { PortionCard } from '../src/components/product/PortionCard';
 import { isValidBarcodeString } from '../src/utils/barcode';
 import { colors, semantic } from '../src/theme/colors';
 import { typography as typo } from '../src/theme/typography';
@@ -340,6 +341,8 @@ function ProductContent({ barcode, insets, fromRecent }: ProductContentProps): R
       <NutrientHighlights product={product} evaluation={evaluation} />
 
       {evaluation && <KeyFindings evaluation={evaluation} />}
+
+      <PortionCard product={product} />
 
       <HealthProfileSummary
         activeProfile={activeProfile}
